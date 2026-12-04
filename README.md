@@ -1,0 +1,66 @@
+# Darwinian Fleet
+
+A Hedera testnet trading desk with one funded spot strategy, a paper challenger, separately accounted research revenue, and permanent vault retirement. The worker pays for an external input, asks an actual model for a bounded decision, and can execute WHBAR/SAUCE swaps on SaucerSwap V1. It can also hold. All monetary amounts are test units.
+
+## Install and verify
+
+Use Node 22, npm, Foundry and Solidity 0.8.27. Run these commands from this directory with forge and anvil on PATH.
+
+```sh
+npm ci --ignore-scripts
+npm run build
+npm run test:contract
+npm test
+npm run test:evm
+npm run format:check
+npm audit
+npm run fleet -- probe
+```
+
+The Solidity tests deploy published Uniswap V2 factory/router bytecode and two funded instances of canonical WETH9. They exercise balance changes and real allowances on a local EVM. The Anvil integration mines transactions, books the same receipt twice in PostgreSQL, and checks retirement, a reverted transaction and treasury recovery. HTS associations and SaucerSwap settlement must also be tested on Hedera. The read-only probe resolves the official deployments, reads the pair reserves, quotes both directions, and verifies Blocky402's current fee sponsor. [SaucerSwap deployments](https://docs.saucerswap.finance/developers/contracts) and [Blocky402 testnet](https://blocky402.com/docs/quickstart/)
+
+## Configuration and custody
+
+The configuration names live in .env.example. Inject secrets through the environment. Load each process with its own subset. The API needs shared PostgreSQL, PUBLIC_ORIGIN and, for ENS discovery, the Sepolia reader configuration. Keep treasury, guardian, executor, operating and registrar private keys off the API host. Use a reverse proxy with TLS and rate limiting before exposing the API. It listens on loopback by default.
+
+- Operator controls pause, resume, retirement and recovery to an immutable treasury. The CLI is the administrative interface.
+- Guardian can permanently retire a vault and cannot recover funds. Keep its signer distinct from the spending accounts.
+- Executor can perform spot swaps on the fixed route with per-direction raw-unit caps, an expected nonce, a maximum two-minute validity window, and at most one percent deviation from the router quote. The venue supplies this quote. A manipulated or thin pool remains a risk. The worker sets a tighter minimum and never accepts transaction arguments from the model.
+- The separate operating account pays external providers and receives report sales. A compromised account key can spend its entire float. Keep that float small. Retirement stops the vault executor, while already authorized operating-wallet payments can still settle.
+- The API serves receipts and public lineage. The paid report includes market evidence, the decision and its reason. Signed transfer bytes and retrieval secrets are private.
+- Run one executor worker. It serializes ticks, records signed transactions before broadcast and uses unique database constraints per slot and pending operation. A network timeout leaves an item pending. Follow the recovery commands below.
+
+Use a PostgreSQL database shared by the API, worker and CLI. DATABASE_URL also accepts memory: or pglite:<directory> for single-process diagnostics. Each memory: process starts empty. Persistent PGlite directories must have one owning process. The application initializes its five tables on startup.
+
+## Bring up a generation
+
+1. Fund testnet accounts for gas, trading inventory and operating expenses. Configure a distinct EXECUTOR_ADDRESS, GUARDIAN_ADDRESS and TREASURY_ADDRESS, plus CAP_A and CAP_B in each input token's raw units. Confirm the treasury can receive both HTS tokens. The funded model and input provider accounts are separate from the vault.
+2. Run `npm run fleet -- probe`, then `npm run fleet -- deploy` with the operator key. Record the returned address as VAULT_ADDRESS. Run `npm run fleet -- associate` so the vault itself can receive both tokens. Fund the vault only after association succeeds. The alternative Foundry deployment script uses an operator keystore and OPERATOR_ADDRESS.
+3. Set GENERATION_NAME to a child of the team's Sepolia namespace, OPERATING_ACCOUNT_ID, COST_CEILING_TINYBARS and the executor credential. Run `npm run fleet -- activate`. Activation verifies the network, fixed route, executor and actual starting inventory. It creates the comparison paper account in the same database transaction.
+4. Configure a real HTTPS x402 input URL, its independently known payee and per-request maximum. The endpoint must return an x402 v2 Hedera testnet exact native HBAR challenge. Configure a model chat-completions endpoint supporting JSON output, its actual model ID, and an access key if needed. Set REPORT_PRICE_TINYBARS. For HCS audit publication, supply an existing testnet topic and authorized payer / submit key.
+5. Start `npm start` for the HTTP API. Run `npm run worker -- --once` for a single tick or `npm run worker` for continuous operation. `npm run fleet -- model-eval` runs both prompts against two real reserve observations with no trading key. Models can choose to hold. Invalid model responses and stale observations cannot initiate a swap.
+6. When the next input exceeds the generation budget, the worker submits retirement using the guardian. It reconciles the receipt and creates a fresh paper generation. Run `npm run fleet -- reject-proof <retired-name>` before sweeping funds. This checks the specific retired-state revert in simulation and submits an otherwise valid transaction with the old signer. Use `npm run fleet -- recover <retired-name>` to sweep both assets.
+
+## ENS discovery
+
+The registrar needs an existing registered Sepolia parent, its attached managed subregistry, and a permissioned resolver the registrar can edit. Configure these addresses from the actual deployment, including the ENSv2 Universal Resolver. Run `npm run fleet -- ens-sync` from the separate registrar environment after activation and generation changes. The command registers missing child labels, writes the current generation state, and verifies discovery through the universal resolver. The default child registration is seven days. Renew the namespace separately before expiry.
+
+Individual commands are `ens-register <label>`, `ens-records <label>` and `ens-read <full-name>`. The registrar writes DNS-encoded ENSv2 records, including ENSIP-26 agent-context and agent-endpoint[web]. The ENSIP-31 binary data record encodes native HBAR on EIP-155 chain 296. A buyer verifies the recipient separately from that asset preference. [ENSv2 subnames](https://docs.ens.domains/ensv2/subnames/) and [payment preferences](https://docs.ens.domains/ensip/31/)
+
+## Reports and economics
+
+The public API provides GET /health, /agents, /agents/<name>, /performance/<name>, /ledger/<name> and /discovery/<name>. Each immutable report has a GET /reports/<id> endpoint. Public previews exclude the purchased body. The ledger shows settlement IDs, amounts, accounts and HashScan links. An external customer must independently buy useful work before the operator claims outside demand.
+
+A buyer can run `npm run fleet -- buy-report <https-report-url>` using their own BUYER_ACCOUNT_ID, BUYER_KEY, REPORT_PAYEE and BUYER_MAX_TINYBARS. The CLI caps the purchase, pins the payee and network, and persists its signed authorization and private retrieval token under data/buyer before the first paid request. Repeat the same command after a timeout or pending settlement. Keep the receipt directory private. For other clients, preserve the X-Report-Token from the 402 challenge alongside the x402 PAYMENT-SIGNATURE, or maintain the secure challenge cookie. Replay the same proof and token to retrieve the same purchase.
+
+The service verifies the proof, reserves the unique transaction ID, settles via Blocky402 and checks the actual buyer debit and merchant credit in the mirror record. The facilitator may pay fees. Revenue is recognized only after settlement. A delayed mirror record yields a pending response. An ambiguous submission is retried with the identical authorization. The worker also persists an unresolved input authorization in its private database, retries the same delivery, and clears the private payload after consumption. Each generation may have at most one undelivered purchase. New sales and outgoing input costs are booked separately from swap proceeds. Record attributable invoices using COST_RECEIPT_ID and COST_TINYBARS with `record-cost <name> trading` or `record-cost <name> service`. Retrying the same invoice ID cannot charge it twice. Supply a documented conversion when paying a bill outside HBAR.
+
+The performance response includes inception equity, trading P&L after recorded costs, hold P&L, and excess performance against hold. It values the opening portfolio at its recorded inception reserves and both comparison portfolios at the same closing reserves. Unknown inventory changes suppress the trading result pending reconciliation. Recovery moves are booked as withdrawals. Service margin deducts settled inputs and recorded service bills. Unrecorded inference, hosting and audit costs still affect real economics. Paper results use quoted fills and incur no on-chain trading fees.
+
+## Interrupted operations
+
+- `pending` lists decisions that need attention. `reconcile-trade <decision-id>` books the original receipt. `rebroadcast <decision-id>` can resend only the stored signed transaction. A replacement with a new nonce is never implicit.
+- `release-unsubmitted <decision-id>` marks a stuck pre-broadcast decision blocked after ten minutes. Check the operating account for pending input payments first. The worker will not start another paid tick while an existing input settlement is unknown.
+- `reconcile-payment <native-transaction-id>` backfills a confirmed payment into the service book. Unresolved outgoing purchases keep their expense reservation. An input provider that never delivers may need manual resolution.
+- `reconcile-recovery <name> <tx-hash>` replays a mined recovery after a database outage. `audit <decision-id>` retries an HCS commitment. HCS publication failures never repeat the trade.
+- `pause <name>`, `resume <name>` and `retire <name>` require the operator. A retired vault cannot resume. Settlements that precede confirmed retirement remain part of the original generation's history.
