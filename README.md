@@ -64,3 +64,9 @@ The performance response includes inception equity, trading P&L after recorded c
 - `reconcile-payment <native-transaction-id>` backfills a confirmed payment into the service book. Unresolved outgoing purchases keep their expense reservation. An input provider that never delivers may need manual resolution.
 - `reconcile-recovery <name> <tx-hash>` replays a mined recovery after a database outage. `audit <decision-id>` retries an HCS commitment. HCS publication failures never repeat the trade.
 - `pause <name>`, `resume <name>` and `retire <name>` require the operator. A retired vault cannot resume. Settlements that precede confirmed retirement remain part of the original generation's history.
+
+## Trading desk
+
+Run `npm run desk` for the read-only Next.js desk, or use `npm run desk:build` and `npm run desk:start` for the production build. The desk can run without signing keys or database credentials. It shows the verification timestamp, inventory, P&L versus hold, research margin, model decisions and linked HashScan receipts. Paper decisions and operator-directed checks are labelled separately.
+
+The included checkpoint is in `evidence/hedera-testnet.json`. On the machine running this testnet generation, `npm run desk:capture` reads the private run journal in `data/testnet/run.json`, optional local generation database and settlement records. It checks transactions against the Hedera RPC and mirror, then writes the public checkpoint atomically. Refresh in the desk loads the latest captured checkpoint. It does not sign or send a transaction.

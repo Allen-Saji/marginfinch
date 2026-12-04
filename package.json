@@ -11,17 +11,26 @@
     "worker": "node dist/src/worker/loop.js",
     "test:evm": "npm run build && node dist/test/evm.integration.js",
     "test:contract": "cd contracts && forge test",
-    "format:check": "prettier --check src test"
+    "format:check": "prettier --check src test",
+    "desk": "next dev desk",
+    "desk:build": "next build desk --webpack",
+    "desk:start": "next start desk",
+    "desk:capture": "npm run build && node scripts/capture-testnet.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.1",
     "@hiero-ledger/sdk": "^2.91.0",
     "@x402/hedera": "^2.33.0",
+    "next": "^16.5.0",
     "postgres": "^4.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "viem": "^2.58.8"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@uniswap/v2-core": "^1.0.1",
     "@uniswap/v2-periphery": "^1.1.0-beta.0",
     "canonical-weth": "^1.4.0",
