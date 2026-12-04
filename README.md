@@ -1,4 +1,4 @@
-# Darwinian Fleet
+# Marginfinch
 
 A Hedera testnet trading desk with one funded spot strategy, a paper challenger, separately accounted research revenue, and permanent vault retirement. The worker pays for an external input, asks an actual model for a bounded decision, and can execute WHBAR/SAUCE swaps on SaucerSwap V1. It can also hold. All monetary amounts are test units.
 
