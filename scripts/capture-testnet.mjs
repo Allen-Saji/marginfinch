@@ -203,6 +203,55 @@ if (existsSync("data/testnet/input-receipt.json")) {
     cost: input.amount,
   });
 }
+if (existsSync("data/testnet/hold-audit.json")) {
+  const audit = JSON.parse(
+    await readFile("data/testnet/hold-audit.json", "utf8"),
+  );
+  const message = await get("/topics/" + audit.topic.entity + "/messages/1");
+  const payload = JSON.parse(
+    Buffer.from(message.message, "base64").toString("utf8"),
+  );
+  const decision = decisions.find(
+    (d) =>
+      d.mode === "testnet" &&
+      d.action === payload.action &&
+      new Date(d.at).toISOString() === payload.decisionAt,
+  );
+  if (!decision || addr(payload.vault) !== vault)
+    throw Error("HCS decision mismatch");
+  for (const [step, name, label] of [
+    [audit.topic, "CONSENSUSCREATETOPIC", "Decision audit topic created"],
+    [audit.message, "CONSENSUSSUBMITMESSAGE", "Funded hold published to HCS"],
+  ]) {
+    const detail = await get("/transactions/" + step.tx);
+    const t = detail.transactions.find(
+      (x) =>
+        x.name === name &&
+        x.result === "SUCCESS" &&
+        x.entity_id === audit.topic.entity &&
+        !x.nonce,
+    );
+    if (
+      !t ||
+      (step === audit.message &&
+        t.consensus_timestamp !== message.consensus_timestamp)
+    )
+      throw Error("HCS receipt mismatch");
+    txs.push({
+      key: name,
+      title: label,
+      hash: null,
+      id: t.transaction_id,
+      time: t.consensus_timestamp,
+      status: "success",
+      fee: String(t.charged_tx_fee),
+      sender: t.transaction_id.split("-")[0],
+      category: "Audit",
+      fill: null,
+    });
+  }
+  decision.auditReceipt = audit.message.tx;
+}
 if (existsSync("data/testnet/service-activation.id")) {
   const id = (await readFile("data/testnet/service-activation.id", "utf8"))
     .trim()

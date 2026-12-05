@@ -23,6 +23,7 @@ export type Decision = {
   at: string;
   model?: string | null;
   executionNote?: string | null;
+  auditReceipt?: string;
   inputReceipt?: string;
 };
 type Performance = {

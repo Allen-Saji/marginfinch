@@ -98,6 +98,13 @@ export default function Journal({ run }: { run: Evidence }) {
                   / {d.mode === "paper" ? "Paper" : "Testnet"}
                   {d.model ? " / " + d.model : ""}
                 </small>
+                {d.auditReceipt && (
+                  <p>
+                    <Link href={receiptPath(d.auditReceipt)}>
+                      View HCS decision receipt
+                    </Link>
+                  </p>
+                )}
                 {d.inputReceipt && (
                   <Link href={receiptPath(d.inputReceipt)}>
                     Input receipt &#8599;
