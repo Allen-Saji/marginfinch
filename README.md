@@ -23,6 +23,8 @@ Both watch the WHBAR/SAUCE pool on SaucerSwap V1. Giving them the same market an
 
 Before a simulated trade, a three-neighbor model checks how similar recent price moves ended. A signal can be vetoed. Each paper fill uses a quote for the actual order size at a specific block and includes a modeled gas cost. The catalog shows returns, drawdown, fills, and the number of completed days behind each average. Historical replays are labeled separately. [Strategy rules](src/paper/rules.ts) | [Historical replay](evidence/paper-replay.json)
 
+![WHBAR/SAUCE pool reserves feed the trend and dip strategies. Each signal passes through a three-neighbor filter and a quote and gas check before the agent records a paper fill or a hold.](docs/images/paper-strategy-flow.png)
+
 ## What ran on Hedera
 
 The funded pilot records actual testnet activity alongside the paper product. Its service account paid **0.001 test HBAR** for external lending research. After the vault received **0.1 WHBAR**, the model chose to hold. Publishing that decision to Hedera Consensus Service, including topic creation, cost **0.47397178 HBAR**. Inventory stayed flat while those costs reduced the strategy's result. The funded checkpoint contains no confirmed swap. [Paid input receipt](https://hashscan.io/testnet/transaction/0.0.7162784-1796406251-449776407) | [Decision receipt](https://hashscan.io/testnet/transaction/0.0.11732153-1796443036-879450195)
