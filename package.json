@@ -20,6 +20,7 @@
   "dependencies": {
     "@electric-sql/pglite": "^0.6.1",
     "@hiero-ledger/sdk": "^2.91.0",
+    "@neon/functions": "^0.11.0",
     "@x402/hedera": "^2.33.0",
     "next": "^16.5.0",
     "postgres": "^4.2.0",

@@ -1,0 +1,30 @@
+{
+  "start": "2026-12-04T00:00:00.000Z",
+  "endExclusive": "2026-12-05T00:00:00.000Z",
+  "pair": "0xfE7CC3cEb7b1128bfC3889184E2d5561BF74bfb3",
+  "gasTinybars": "40400000",
+  "gasSampleBlock": "43962658",
+  "source": "https://testnet.mirrornode.hedera.com/api/v1/contracts/0xfE7CC3cEb7b1128bfC3889184E2d5561BF74bfb3/results/logs",
+  "results": [
+    {
+      "strategy": "trend",
+      "version": "trend-1",
+      "decisions": 96,
+      "fills": 0,
+      "frequentReason": "No 3/12 moving-average crossover.",
+      "netReturn": 0,
+      "drawdown": 0,
+      "fees": "0"
+    },
+    {
+      "strategy": "reversion",
+      "version": "reversion-1",
+      "decisions": 96,
+      "fills": 0,
+      "frequentReason": "Rule signal did not pass the historical return filter.",
+      "netReturn": 0,
+      "drawdown": 0,
+      "fees": "0"
+    }
+  ]
+}
