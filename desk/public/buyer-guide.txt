@@ -1,0 +1,22 @@
+Buy the Marginfinch WHBAR/SAUCE quote sheet
+Hedera testnet only. Price: 0.002 HBAR. Payee: 0.0.11732154.
+
+In an empty directory with Node.js 22 or later and npm, download
+https://marginfinch.vercel.app/buy-report.mjs and inspect the script.
+
+npm install --ignore-scripts @x402/hedera@2.33.0 viem@2.58.8 postgres@4.2.0 @electric-sql/pglite@0.6.1
+node buy-report.mjs --terms
+
+To purchase, use an ECDSA Hedera testnet account you control. In Bash:
+read -rp 'Buyer account ID: ' BUYER_ACCOUNT_ID
+read -rsp 'Buyer ECDSA key: ' BUYER_KEY
+echo
+export BUYER_ACCOUNT_ID BUYER_KEY
+node buy-report.mjs
+unset BUYER_KEY
+
+The buyer signs locally, caps the price at 200000 tinybars and pins the
+merchant and test network. Blocky402 sponsors the transfer fee. A settled
+response contains the research and transaction ID. If settlement is pending
+or the response is lost, retry from the same directory with the same account.
+Keep data/buyer private; it holds your signed authorization and retrieval token.

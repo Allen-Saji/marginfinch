@@ -3,11 +3,10 @@ import {
   type IncomingMessage,
   type ServerResponse,
 } from "node:http";
-import { randomBytes, createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
-import { json, required } from "./lib/config.js";
+import { json } from "./lib/config.js";
 import { database, type Database } from "./lib/db.js";
-import { terms, feeSponsor, wire, sell } from "./lib/payments.js";
+import { reportResponse } from "./lib/report-http.js";
 import { summary } from "./lib/summary.js";
 import { resolveAgent } from "./lib/ens.js";
 
@@ -117,67 +116,20 @@ export function makeServer(db: Database) {
           );
         }
         if (parts.length === 2 && parts[0] === "reports") {
-          const [r] = await db.rows(
-            "select r.*,g.service_account from reports r join generations g on g.id=r.gen where r.id=$1",
-            [parts[1]],
-          );
-          if (!r) return send(res, 404, { error: "unknown report" });
-          const url = new URL("/reports/" + r.id, required("PUBLIC_ORIGIN"))
-            .href;
-          const header = req.headers["payment-signature"];
-          if (typeof header !== "string") {
-            const challenge = {
-              x402Version: 2,
-              resource: {
-                url,
-                description: r.preview,
-                mimeType: "application/json",
-              },
-              accepts: [
-                terms(r.service_account, String(r.price), await feeSponsor()),
-              ],
-            };
-            const token = randomBytes(32).toString("hex");
-            return send(res, 402, challenge, {
-              "payment-required": wire(challenge),
-              "x-report-token": token,
-              "set-cookie":
-                "fleet_report_token=" +
-                token +
-                "; Path=/reports/" +
-                r.id +
-                "; Secure; HttpOnly; SameSite=Strict",
-            });
+          const headers = new Headers();
+          for (const key of ["payment-signature", "x-report-token", "cookie"]) {
+            const value = req.headers[key];
+            if (typeof value === "string") headers.set(key, value);
           }
-          const token =
-            req.headers["x-report-token"] ??
-            req.headers.cookie?.match(
-              /(?:^|; *)fleet_report_token=([a-f0-9]{64})(?:;|$)/,
-            )?.[1];
-          if (typeof token !== "string")
-            return send(res, 400, {
-              error:
-                "preserve the private x-report-token from the payment challenge",
-            });
-          const delivered = await sell(db, r, header, url, token);
-          if (!delivered)
-            return send(
-              res,
-              202,
-              { status: "settlement pending; retry with the same payment" },
-              { "retry-after": "3" },
-            );
-          const p = await db.rows(
-            "select tx_id from x402_payments where report_id=$1 and entitlement_hash=$2 and status='settled' limit 1",
-            [r.id, createHash("sha256").update(token).digest("hex")],
+          const response = await reportResponse(
+            db,
+            parts[1],
+            process.env.PUBLIC_ORIGIN,
+            headers,
           );
-          return send(res, 200, r.content, {
-            "payment-response": wire({
-              success: true,
-              network: "hedera:testnet",
-              transaction: p[0].tx_id,
-            }),
-          });
+          res.writeHead(response.status, Object.fromEntries(response.headers));
+          res.end(await response.text());
+          return;
         }
         return send(res, 404, { error: "unknown resource" });
       } catch {
