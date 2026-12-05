@@ -2,6 +2,28 @@
 
 A Hedera testnet trading desk with one funded spot strategy, a paper challenger, separately accounted research revenue, and permanent vault retirement. The worker pays for an external input, asks an actual model for a bounded decision, and can execute WHBAR/SAUCE swaps on SaucerSwap V1. It can also hold. All monetary amounts are test units.
 
+## Open a personal paper desk
+
+[Create an account](https://marginfinch.vercel.app/workspace) with an email and password. Each private desk starts the trend and mean-reversion strategies with 100 paper WHBAR apiece. Run either strategy immediately, opt into a 15-minute schedule, or pause future scheduled runs. Manual repeats within one market window return the existing decision. The public [strategy catalog](https://marginfinch.vercel.app/strategies) follows two independent reference portfolios and shows the completed-day sample behind each average. The original funded run is available in the [strategy journal](https://marginfinch.vercel.app/strategies/journal).
+
+Rules and the three-neighbor directional filter use up to 48 historical WHBAR/SAUCE reserve updates on Hedera testnet. The filter can veto a signal. Simulated orders use a block-pinned SaucerSwap V1 quote for 10% of the available input balance. Estimated gas is 200,000 units at the observed gas price. The paper service holds no signing keys. Each new desk is manual until its owner enables a schedule.
+
+The Next.js app forwards the managed Neon Auth session through a secure HTTP-only cookie. The paper Function validates the session with Neon Auth and derives the account ID on every private operation. Apply `functions/paper/schema.sql` to the branch database, deploy `functions/paper/index.ts` as the `paper` Function, and configure a Neon schedule named `paper-quarter-hour` for `*/15 * * * *` at `/cron`. The Function uses its injected DATABASE_URL. Wallet custody and the recorded funded vault remain separate. For another deployment, replace the project-specific public origins in the desk and Function and add the frontend origin in Neon Auth.
+
+To reproduce a historical paper day, run `npm run build` and `node scripts/replay-paper-day.mjs YYYY-MM-DD` with the exclusive UTC end date. The script requires sufficient verified pre-window history and stores the result in `evidence/paper-replay.json`. Its fee estimate uses one documented gas-rate observation for the entire replay. The forward series uses the rate observed during each evaluation.
+
+## Try the desk
+
+Open the [trading desk](https://marginfinch.vercel.app/desk), [strategy journal](https://marginfinch.vercel.app/strategies), or [receipt ledger](https://marginfinch.vercel.app/receipts). The desk is a timestamped testnet checkpoint. The [research page](https://marginfinch.vercel.app/reports) shows current settled report purchases and provides an inspectable Node.js buyer client. The buyer can preview terms without a key. The quote sheet costs 0.002 testnet HBAR.
+
+The funded strategy held 0.1 WHBAR. Two HCS transactions subsequently published the decision and charged 0.47397178 HBAR to the trading book. The service spent 0.001 HBAR on an independent input. [Paid input receipt](https://hashscan.io/testnet/transaction/0.0.7162784-1796406251-449776407). [HCS decision](https://hashscan.io/testnet/transaction/0.0.11732153-1796443036-879450195).
+
+## Host the report checkout
+
+After building, provide SOURCE_DATABASE_URL for the funded run's database and DATABASE_URL for the destination PostgreSQL database. Run `node scripts/publish-quote-report.mjs` from the repository root. It reads the funded decision and obtains both directions of each quote at a single Hedera block. Publishing again for the same decision returns the existing report. Its public preview excludes the purchased body.
+
+Deploy `functions/reports/index.ts` as a Neon Function with DATABASE_URL injected. The function serves GET /reports for discovery, GET /reports/:id for the x402 challenge and settlement, and GET /sales for settled totals and public transaction IDs. The function needs no wallet or model keys. The receipt desk and seller run independently of the local worker.
+
 ## Install and verify
 
 Use Node 22, npm, Foundry and Solidity 0.8.27. Run these commands from this directory with forge and anvil on PATH.

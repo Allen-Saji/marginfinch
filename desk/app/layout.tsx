@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { Navigation, Footer } from "./chrome";
 import "./style.css";
+import "./paper.css";
 const title = "Marginfinch | Onchain trading desk";
 const description =
   "Explore trading mandates, strategy decisions and verified Hedera testnet receipts.";

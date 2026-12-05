@@ -36,14 +36,16 @@ export function Navigation() {
   const items =
     pathname === "/"
       ? [
-          ["/#current-run", "Current run"],
+          ["/workspace", "My desk"],
           ["/strategies", "Strategies"],
           ["/receipts", "Receipts"],
+          ["/reports", "Research"],
         ]
       : [
-          ["/desk", "Overview"],
+          ["/workspace", "My desk"],
           ["/strategies", "Strategies"],
           ["/receipts", "Receipts"],
+          ["/reports", "Research"],
         ];
   return (
     <header className="topbar">
@@ -72,8 +74,8 @@ export function Navigation() {
           ))}
         </nav>
         {pathname === "/" ? (
-          <Link className="hot navcta" href="/desk">
-            Open desk <span aria-hidden="true">&#8599;</span>
+          <Link className="hot navcta" href="/workspace">
+            My desk <span aria-hidden="true">&#8599;</span>
           </Link>
         ) : (
           <span className="network">

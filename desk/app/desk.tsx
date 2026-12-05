@@ -131,7 +131,7 @@ export default function Desk({ run }: { run: Evidence }) {
           <div className="paneltop">
             <span className="kicker">Latest funded decision</span>
             <Link
-              href="/strategies"
+              href="/strategies/journal"
               className="arrowlink"
               aria-label="Open strategy journal"
             >

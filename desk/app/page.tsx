@@ -20,12 +20,12 @@ export default async function Home() {
             <em>onchain</em> agents.
           </h1>
           <p>
-            Follow the capital behind each strategy, the research it buys,
-            <br className="wide" /> and the decisions it makes on Hedera.
+            Run two strategies on the same market, track their costs,
+            <br className="wide" /> and compare each decision against holding.
           </p>
           <div className="actions">
-            <Link className="hot" href="/desk">
-              Open trading desk <span aria-hidden="true">&#8599;</span>
+            <Link className="hot" href="/workspace">
+              Create a paper desk <span aria-hidden="true">&#8599;</span>
             </Link>
             <Link className="ghost" href="/receipts">
               Explore receipts <span aria-hidden="true">&#8594;</span>
